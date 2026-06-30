@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: ati-magical-star-catcher
+    runtime: static
+    buildCommand: "echo No build needed"
+    staticPublishPath: .
+    pullRequestPreviewsEnabled: false
