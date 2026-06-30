@@ -459,7 +459,7 @@
   var pdown = null;
   function evX(e) { return (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX; }
   function evY(e) { return (e.touches && e.touches[0]) ? e.touches[0].clientY : e.clientY; }
-  function onDown(e) { if (!active) return; var tgt = e.target; if (tgt && tgt.closest && tgt.closest("button")) return; pdown = { x: evX(e), y: evY(e), moved: false, sf: false }; if (active.pointerDown) active.pointerDown(pdown.x, pdown.y); if (e.cancelable) e.preventDefault(); }
+  function onDown(e) { if (!active) return; var tgt = e.target; if (tgt && tgt.closest && tgt.closest("button")) return; pdown = { x: evX(e), y: evY(e), moved: false, sf: false }; if (active.pointerDown && active.pointerDown(pdown.x, pdown.y)) pdown.sf = true; if (e.cancelable) e.preventDefault(); }
   function onMove(e) { if (!active || !pdown) return; var x = evX(e), y = evY(e), dx = x - pdown.x, dy = y - pdown.y, adx = Math.abs(dx), ady = Math.abs(dy); if (adx > 6 || ady > 6) pdown.moved = true; if (!pdown.sf && (adx > 18 || ady > 18) && active.swipe) { pdown.sf = true; if (adx > ady) active.swipe(dx > 0 ? "right" : "left"); else active.swipe(dy > 0 ? "down" : "up"); } if (active.pointerMove) active.pointerMove(x, y); if (e.cancelable) e.preventDefault(); }
   function onUp(e) {
     if (!active || !pdown) { pdown = null; return; }
@@ -582,7 +582,7 @@
         if (this.catches % 10 === 0) this.levelUp();
       } else { this.combo = 0; showCombo(1); this.lives--; this.shake = 14; this.flash = 0.55; sBad(); burst(it.x, it.y, ["#c8d6e5", "#a4b0be", "#fff"], 12); setHearts(this.lives); if (this.lives <= 0) this.end(); }
     },
-    end: function () { if (this.score > this.best) { this.best = this.score; localStorage.setItem("ati-best-catcher", String(this.best)); } gameOver(this.score, this.best, "You caught <b>" + this.score + "</b> magical things! ✨"); },
+    end: function () { if (this.score > this.best) { this.best = this.score; localStorage.setItem("ati-best-catcher", String(this.best)); } musicStop(); active = null; clearGameUI(); showHUD(false); gotoHub(); },
     update: function (dt) {
       if (this.magic > 0) this.magic = Math.max(0, this.magic - dt);
       if (this.spellCd > 0) { this.spellCd = Math.max(0, this.spellCd - dt); $("spellBtn").classList.toggle("cooling", this.spellCd > 0); }
@@ -620,7 +620,7 @@
       this.objs = []; particles = []; this.dist = 0; this.coinScore = 0; this.coins = 0; this.score = 0; this.lives = 3; this.level = 1;
       this.vy = 0; this.onGround = true; this.jumps = 0; this.runPhase = 0; this.lastFoot = 0; this.scroll = 0; this.inv = 0; this.shake = 0; this.flash = 0; this.spawnT = 0.9;
       this.onResize(); this.speed = W * 0.34; this.best = parseInt(localStorage.getItem("ati-best-runner") || "0", 10) || 0;
-      active = this; hideAllScreens(); showHUD(true); clearGameUI(); $("runCtrls").classList.remove("hide"); $("centerPill").style.display = "";
+      active = this; hideAllScreens(); showHUD(true); clearGameUI(); $("centerPill").style.display = "";
       $("score").textContent = 0; $("level").textContent = 1; setHearts(3); showCombo(1); makeTwinkles();
       say("Run, " + NAME + "! Tap to jump!"); musicStart();
     },
@@ -638,7 +638,7 @@
     hurt: function () { this.lives--; this.inv = 1.2; this.shake = 14; this.flash = 0.5; sBad(); setHearts(this.lives); burst(this.px, this.py - this.size * 0.4, ["#ff8a8a", "#fff"], 14); say("Careful!"); if (this.lives <= 0) this.end(); },
     collect: function (o) { this.coins++; this.coinScore += o.val; popText(o.x, o.y, "+" + o.val, o.val >= 5 ? "#ffe45e" : "#fff"); burst(o.x, o.y, SPARK, o.val >= 5 ? 16 : 9); if (o.val >= 5) sBig(); else sCoin(); },
     levelUp: function () { this.level++; $("level").textContent = this.level; var cheers = ["Faster, " + NAME + "!", "Level " + this.level + "!", "You're flying, " + NAME + "!", "Go go go!"]; showBanner("Level " + this.level + "!"); sLevel(); say(cheers[(Math.random() * cheers.length) | 0]); celebrate(false); },
-    end: function () { if (this.score > this.best) { this.best = this.score; localStorage.setItem("ati-best-runner", String(this.best)); } gameOver(this.score, this.best, "You ran <b>" + Math.floor(this.dist) + "m</b> and grabbed <b>" + this.coins + "</b> treasures! ✨"); },
+    end: function () { if (this.score > this.best) { this.best = this.score; localStorage.setItem("ati-best-runner", String(this.best)); } musicStop(); active = null; clearGameUI(); showHUD(false); gotoHub(); },
     update: function (dt) {
       this.speed = Math.min(W * 0.54, W * 0.30 + this.dist * 0.4); this.dist += this.speed * dt * 0.06; this.scroll += this.speed * dt;
       this.score = this.coinScore + Math.floor(this.dist); $("score").textContent = this.score;
@@ -699,7 +699,7 @@
     clearDot: function (c, r) { if (this.dots[r] && this.dots[r][c] > 0) { this.dotsLeft--; this.dots[r][c] = 0; } },
     ghostCount: function () { return Math.min(5, 1 + this.level); },
     resetPositions: function () {
-      this.player = { c: 6, r: 13, dir: { x: 0, y: 0 }, nextDir: { x: 0, y: 0 }, prog: 0, speed: 5.4 + (this.level - 1) * 0.05 };
+      this.player = { c: 9, r: 11, dir: { x: 0, y: 0 }, nextDir: { x: 0, y: 0 }, prog: 0, speed: 5.4 + (this.level - 1) * 0.05 };
       var n = this.ghostCount(); this.ghosts = [];
       for (var i = 0; i < n; i++) { var h = HOMES[i % HOMES.length]; this.ghosts.push({ c: h[0], r: h[1], dir: { x: 0, y: 0 }, prog: 0, speed: 3.0 + (this.level - 1) * 0.28, color: GHOST_COL[i % GHOST_COL.length], frightened: false, home: { c: h[0], r: h[1] } }); }
     },
@@ -710,13 +710,15 @@
       this.best = parseInt(localStorage.getItem("ati-best-maze") || "0", 10) || 0;
       this.catCell = null; this.catLife = 0; this.catTimer = 8; this.swFlash = 0; this.swDir = "";
       active = this; hideAllScreens(); showHUD(true); clearGameUI(); $("centerPill").style.display = "";
+      $("padCtrls").classList.remove("hide");
       $("score").textContent = 0; $("level").textContent = 1; setHearts(3); showCombo(1); makeTwinkles();
-      say("Eat the stars, " + NAME + "! Swipe to move!"); musicStart();
+      say("Eat the stars, " + NAME + "! Use the arrows to move!"); musicStart();
     },
     onResize: function () { var aw = W * 0.96, ah = H * 0.66; this.ts = Math.floor(Math.min(aw / this.cols, ah / this.rows)); this.ox = Math.floor((W - this.cols * this.ts) / 2); this.oy = Math.floor(H * 0.13); },
     cellPx: function (cf, rf) { return { x: this.ox + (cf + 0.5) * this.ts, y: this.oy + (rf + 0.5) * this.ts }; },
     spawnCat: function () { for (var k = 0; k < 40; k++) { var c = 1 + (Math.random() * (this.cols - 2) | 0), r = 1 + (Math.random() * (this.rows - 2) | 0); if (!this.isWall(c, r) && (Math.abs(c - this.player.c) + Math.abs(r - this.player.r) > 4)) { this.catCell = { c: c, r: r }; this.catLife = 8; return; } } },
     setDir: function (dx, dy) { if (this.player) { this.player.nextDir = { x: dx, y: dy }; sBtn(); } },
+    pointerDown: function (px, py) { if (!this.player) return false; var plp = this.cellPx(this.player.c + this.player.dir.x * this.player.prog, this.player.r + this.player.dir.y * this.player.prog); var dx = px - plp.x, dy = py - plp.y; if (Math.abs(dx) > Math.abs(dy)) this.setDir(dx > 0 ? 1 : -1, 0); else this.setDir(0, dy > 0 ? 1 : -1); return true; },
     swipe: function (d) { if (d === "left") this.setDir(-1, 0); else if (d === "right") this.setDir(1, 0); else if (d === "up") this.setDir(0, -1); else if (d === "down") this.setDir(0, 1); this.swFlash = 0.55; this.swDir = d; },
     key: function (k) { if (k === "ArrowLeft") this.setDir(-1, 0); else if (k === "ArrowRight") this.setDir(1, 0); else if (k === "ArrowUp") this.setDir(0, -1); else if (k === "ArrowDown") this.setDir(0, 1); },
     eat: function (c, r) {
@@ -728,14 +730,17 @@
     nextLevel: function () { this.level++; $("level").textContent = this.level; showBanner("Level " + this.level + "!\nYummy, " + NAME + "!"); sLevel(); say("Level " + this.level + ", great, " + NAME + "!"); celebrate(false); this.build(); this.resetPositions(); this.respawn = 0.8; },
     stepPlayer: function (dt) {
       var p = this.player;
-      if (p.nextDir.x || p.nextDir.y) {
-        if (p.dir.x === 0 && p.dir.y === 0) { if (this.canMove(p.c, p.r, p.nextDir)) p.dir = { x: p.nextDir.x, y: p.nextDir.y }; }
-        else if (p.prog < 0.25 && this.canMove(p.c, p.r, p.nextDir)) { p.prog = 0; p.dir = { x: p.nextDir.x, y: p.nextDir.y }; }
-        else if (p.prog > 0.75) { var nc = p.c + p.dir.x, nr = p.r + p.dir.y; if (this.canMove(nc, nr, p.nextDir)) { p.c = nc; p.r = nr; this.eat(p.c, p.r); if (active !== this) return; p.prog = 0; p.dir = { x: p.nextDir.x, y: p.nextDir.y }; } }
+      if (p.dir.x !== 0 || p.dir.y !== 0) {
+        p.prog += p.speed * dt;
+        if (p.prog >= 1) {
+          p.prog -= 1; p.c += p.dir.x; p.r += p.dir.y;
+          this.eat(p.c, p.r); if (active !== this) return;
+          if ((p.nextDir.x || p.nextDir.y) && this.canMove(p.c, p.r, p.nextDir)) { p.dir = { x: p.nextDir.x, y: p.nextDir.y }; p.nextDir = { x: 0, y: 0 }; }
+          else if (!this.canMove(p.c, p.r, p.dir)) { p.dir = { x: 0, y: 0 }; p.prog = 0; }
+        }
+      } else if (p.nextDir.x || p.nextDir.y) {
+        if (this.canMove(p.c, p.r, p.nextDir)) { p.dir = { x: p.nextDir.x, y: p.nextDir.y }; p.nextDir = { x: 0, y: 0 }; }
       }
-      if (p.dir.x === 0 && p.dir.y === 0) return;
-      p.prog += p.speed * dt;
-      if (p.prog >= 1) { p.prog -= 1; p.c += p.dir.x; p.r += p.dir.y; this.eat(p.c, p.r); if (active !== this) return; if ((p.nextDir.x || p.nextDir.y) && this.canMove(p.c, p.r, p.nextDir)) p.dir = { x: p.nextDir.x, y: p.nextDir.y }; else if (!this.canMove(p.c, p.r, p.dir)) { p.dir = { x: 0, y: 0 }; p.prog = 0; } }
     },
     chooseGhostDir: function (g) {
       var dirs = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }], rev = { x: -g.dir.x, y: -g.dir.y }, self = this;
@@ -821,10 +826,11 @@
   $("homeBtn").onclick = function () { sBtn(); gotoHub(); };
   $("spellBtn").onclick = function () { if (active === Catcher) Catcher.castSpell(); };
   $("jumpBtn").onclick = function () { if (active === Runner) Runner.jump(); };
-  $("padLeft").onclick = function () { if (active === Maze) Maze.setDir(-1, 0); };
-  $("padRight").onclick = function () { if (active === Maze) Maze.setDir(1, 0); };
-  $("padUp").onclick = function () { if (active === Maze) Maze.setDir(0, -1); };
-  $("padDown").onclick = function () { if (active === Maze) Maze.setDir(0, 1); };
+  function padDir(dx, dy) { return function (e) { if (e && e.cancelable) e.preventDefault(); if (active === Maze) Maze.setDir(dx, dy); }; }
+  $("padLeft").onclick = padDir(-1, 0); $("padLeft").addEventListener("touchstart", padDir(-1, 0), { passive: false });
+  $("padRight").onclick = padDir(1, 0); $("padRight").addEventListener("touchstart", padDir(1, 0), { passive: false });
+  $("padUp").onclick = padDir(0, -1); $("padUp").addEventListener("touchstart", padDir(0, -1), { passive: false });
+  $("padDown").onclick = padDir(0, 1); $("padDown").addEventListener("touchstart", padDir(0, 1), { passive: false });
   $("muteBtn").onclick = function () { settings.muted = !settings.muted; localStorage.setItem("ati-muted", settings.muted ? "1" : "0"); $("muteBtn").textContent = settings.muted ? "🔇" : "🔊"; if (settings.muted) { musicStop(); } else { initAudio(); sBtn(); if (active) musicStart(); } };
   $("voiceBtn").onclick = function () { settings.voiceOff = !settings.voiceOff; localStorage.setItem("ati-voiceoff", settings.voiceOff ? "1" : "0"); $("voiceBtn").textContent = settings.voiceOff ? "🤐" : "🗣️"; if (!settings.voiceOff) { warmVoice(); say("Hi " + NAME + "!"); } };
 
